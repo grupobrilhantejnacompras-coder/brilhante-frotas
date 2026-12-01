@@ -96,7 +96,9 @@ const Perm = (() => {
     { id: 'servicos.ver', nome: 'Ver base de serviços', grupo: 'Visualizar' },
     { id: 'relatorios.ver', nome: 'Ver relatórios e painel da diretoria', grupo: 'Visualizar' },
     { id: 'reincidencias.ver', nome: 'Ver análise de reincidências', grupo: 'Visualizar' },
+    { id: 'frota.consulta.ver', nome: 'Ver consulta de frota (placa, chassi, situação)', grupo: 'Visualizar' },
     { id: 'combustivel.ver', nome: 'Ver relatórios de combustível', grupo: 'Combustíveis' },
+    { id: 'mercado.ver', nome: 'Ver Market Intelligence (cotações e mercado)', grupo: 'Mercado' },
     { id: 'os.criar', nome: 'Registrar nova OS', grupo: 'Operar' },
     { id: 'os.editar', nome: 'Editar OS existente', grupo: 'Operar' },
     { id: 'os.excluir', nome: 'Excluir OS', grupo: 'Operar' },
@@ -132,6 +134,8 @@ const Perm = (() => {
   function pode(chave) {
     const u = Estado.usuario;
     if (!u) return false;
+    // Lançar/importar dados de combustível: exclusivo do perfil Administrador (não é delegável por ficha de usuário).
+    if (chave === 'combustivel.importar') return u.perfil === 'Administrador' && u.status !== 'Inativo';
     if (u.perfil === 'Administrador') return true;
     // Regra fixa: Mecânico nunca vê o dashboard, mesmo que alguém marque
     // a permissão manualmente na ficha do usuário (perfil personalizado).
@@ -153,7 +157,7 @@ const EQUIPE = [
   { id: 'U4', nome: 'Guilherme', usuario: 'Guilherme', senha: '0000', perfil: 'Diretoria', setor: 'Diretoria' },
   { id: 'U5', nome: 'Jeferson', usuario: 'Jeferson', senha: '1111', perfil: 'Mecânico', setor: 'Oficina' },
   { id: 'U6', nome: 'Allan', usuario: 'Allan', senha: '2222', perfil: 'Mecânico', setor: 'Oficina' },
-  { id: 'U7', nome: 'Gemerson', usuario: 'Gemerson', senha: '3333', perfil: 'Mecânico', setor: 'Oficina' },
+  { id: 'U7', nome: 'Laion', usuario: 'Laion', senha: '3333', perfil: 'Mecânico', setor: 'Oficina' },
   { id: 'U8', nome: 'Vandame', usuario: 'Vandame', senha: '4444', perfil: 'Mecânico', setor: 'Oficina' },
 ];
 const novoUsuarioPadrao = u => ({
@@ -199,12 +203,12 @@ const DB = (() => {
     save();
     return d;
   }
-  /* Nomes que são a mesma pessoa: "Equipe Ar Condicionado" → Gemerson e
+  /* Nomes que são a mesma pessoa: "Equipe Ar Condicionado" e "Gemerson" (nome antigo) → Laion e
      "Jefesson" (grafia errada que existia na lista de mecânicos) → Jeferson.
      Tudo que estava lançado no nome antigo passa para o certo. Idempotente
      (pode rodar a cada carga) e devolve só as O.S. que mudaram, para o
      sincronismo reenviá-las à nuvem. */
-  const MECANICOS_RENOMEADOS = { 'equipe ar condicionado': 'Gemerson', 'jefesson': 'Jeferson' };
+  const MECANICOS_RENOMEADOS = { 'equipe ar condicionado': 'Laion', 'gemerson': 'Laion', 'jefesson': 'Jeferson' };
   const chaveMec = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
   function nomeMecanico(texto) {
     const parte = String(texto == null ? '' : texto);

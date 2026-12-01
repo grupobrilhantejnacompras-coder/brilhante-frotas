@@ -10,6 +10,10 @@ const Ico = (() => {
     lista: w('<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>'),
     serv: w('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2-2 2.6-2.6z"/>'),
     veic: w('<path d="M3 16V7a1 1 0 0 1 1-1h10v10M14 10h4l3 3v3h-2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>'),
+    subir: w('<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>'),
+    mercado: w('<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/><path d="M15 8h5v5"/>'),
+    busca: w('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+    pdf: w('<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/><path d="M8.5 13.5h7M8.5 17h4.5"/>'),
     gota: w('<path d="M12 3s6 6.2 6 10.5A6 6 0 0 1 6 13.5C6 9.2 12 3 12 3z"/>'),
     rel: w('<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'),
     alerta: w('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>'),
@@ -128,7 +132,8 @@ const Auth = {
   paginaInicial() {
     const ordem = [['dashboard', 'dashboard'], ['os.criar', 'nova-os'], ['os.ver', 'ordens'],
     ['relatorios.ver', 'relatorios'], ['veiculos.ver', 'veiculos'], ['servicos.ver', 'servicos'],
-    ['combustivel.ver', 'combustivel'], ['usuarios', 'usuarios'], ['config', 'config']];
+    ['frota.consulta.ver', 'frota-consulta'], ['combustivel.ver', 'combustivel'], ['mercado.ver', 'mercado'],
+    ['usuarios', 'usuarios'], ['config', 'config']];
     const achou = ordem.find(([perm]) => Perm.pode(perm));
     return achou ? achou[1] : 'sem-acesso';
   }
@@ -143,12 +148,16 @@ const MENU = [
   { sec: 'Cadastros' },
   { id: 'servicos', nome: 'Serviços', ic: 'serv', perm: 'servicos.ver' },
   { id: 'veiculos', nome: 'Veículos', ic: 'veic', perm: 'veiculos.ver' },
+  { id: 'frota-consulta', nome: 'Consulta de frota', ic: 'busca', perm: 'frota.consulta.ver' },
   { sec: 'Gestão' },
   { id: 'executivo', nome: 'Painel executivo', ic: 'grafico', perm: 'relatorios.ver' },
   { id: 'relatorios', nome: 'Relatórios', ic: 'rel', perm: 'relatorios.ver' },
   { id: 'reincidencias', nome: 'Reincidências', ic: 'alerta', perm: 'reincidencias.ver', badge: () => Painel.totalReincidencias() },
   { sec: 'Combustíveis' },
   { id: 'combustivel', nome: 'Relatórios', ic: 'gota', perm: 'combustivel.ver' },
+  { id: 'combustivel-importar', nome: 'Lançar / Importar', ic: 'subir', perm: 'combustivel.importar' },
+  { sec: 'Mercado' },
+  { id: 'mercado', nome: 'Market Intelligence', ic: 'mercado', perm: 'mercado.ver' },
   { sec: 'Sistema' },
   { id: 'usuarios', nome: 'Usuários', ic: 'user', perm: 'usuarios' },
   { id: 'config', nome: 'Configurações', ic: 'conf', perm: 'config' },
@@ -158,7 +167,8 @@ const MENU = [
 const PERM_PAGINA = {
   'dashboard': 'dashboard', 'nova-os': 'os.criar', 'ordens': 'os.ver',
   'servicos': 'servicos.ver', 'veiculos': 'veiculos.ver', 'veiculo': 'veiculos.ver',
-  'relatorios': 'relatorios.ver', 'executivo': 'relatorios.ver', 'reincidencias': 'reincidencias.ver', 'combustivel': 'combustivel.ver',
+  'relatorios': 'relatorios.ver', 'executivo': 'relatorios.ver', 'reincidencias': 'reincidencias.ver', 'combustivel': 'combustivel.ver', 'combustivel-importar': 'combustivel.importar',
+  'mercado': 'mercado.ver', 'frota-consulta': 'frota.consulta.ver',
   'usuarios': 'usuarios', 'config': 'config', 'minha-conta': null, 'sem-acesso': null,
 };
 
@@ -173,6 +183,9 @@ const TITULOS = {
   'executivo': ['Diretoria', 'Painel executivo da frota'],
   'reincidencias': ['Gestão', 'Análise de reincidências'],
   'combustivel': ['Combustíveis', 'Relatórios de combustível'],
+  'combustivel-importar': ['Combustíveis', 'Lançar / importar dados de combustível'],
+  'mercado': ['Mercado', 'Market Intelligence'],
+  'frota-consulta': ['Cadastro', 'Consulta de frota'],
   'config': ['Sistema', 'Configurações'],
   'usuarios': ['Sistema', 'Usuários e acessos'],
   'minha-conta': ['Sistema', 'Minha conta'],
@@ -207,6 +220,7 @@ const App = {
           <button class="btn ghost sm menu-toggle" id="btn-menu" aria-label="Abrir menu">${Ico.menu}</button>
           <div class="tt"><div class="eyebrow">${Fmt.esc(eyebrow)}</div><h1>${Fmt.esc(titulo)}</h1></div>
           <div class="topbar-actions" id="topbar-actions"></div>
+          ${PdfA4.temBotao(Estado.pagina) ? `<button class="btn ghost sm topbar-pdf no-print" id="btn-pdf-a4" title="Gerar PDF / imprimir esta tela em folha A4">${Ico.pdf}<span>PDF A4</span></button>` : ''}
         </header>
         <main class="content" id="pagina"></main>
       </div>
@@ -251,6 +265,8 @@ const App = {
   ligarShell() {
     document.querySelectorAll('[data-rota]').forEach(b =>
       b.addEventListener('click', () => { App.irPara(b.dataset.rota); fecharNav(); }));
+    const pdf = document.getElementById('btn-pdf-a4');
+    if (pdf) pdf.addEventListener('click', () => PdfA4.gerar());
     const s = document.getElementById('btn-sair');
     if (s) s.addEventListener('click', () => Auth.sair());
     const c = document.getElementById('btn-conta');
@@ -367,3 +383,32 @@ const App = {
 };
 
 window.addEventListener('hashchange', () => App.render());
+
+/* ---------- PDF A4: botão "PDF A4" da barra superior ----------
+   Telas do sistema: imprime a página atual (sem menu) com cabeçalho institucional.
+   Módulos embutidos (Combustível, Mercado, Consulta de frota): imprime só o módulo.
+   Também vale para Ctrl+P e para o botão "Imprimir / PDF" dos Relatórios. */
+const PdfA4 = (() => {
+  const RETRATO = ['relatorios', 'veiculo'];
+  const SEM_BOTAO = ['nova-os', 'config', 'minha-conta', 'sem-acesso', 'combustivel-importar', 'relatorios'];
+  const temBotao = pag => !SEM_BOTAO.includes(pag) && (!Modulos.LISTA[pag] || Modulos.temPdf(pag));
+  function cfgPagina() {
+    const pag = Estado.pagina, u = Estado.usuario;
+    const [secao, titulo] = TITULOS[pag] || ['', 'Grupo Brilhante'];
+    return {
+      titulo, secao, logo: LOGO_SVG, usuario: u ? `${u.nome} (${u.perfil})` : '',
+      orientacao: RETRATO.includes(pag) ? 'portrait' : 'landscape'
+    };
+  }
+  function gerar() {
+    if (Modulos.LISTA[Estado.pagina]) { Modulos.imprimirAberto(); return; }
+    BrilhanteA4.imprimir(window, cfgPagina());
+  }
+  window.addEventListener('beforeprint', () => {
+    if (!Estado.usuario || document.body.classList.contains('imprimindo-os') || document.getElementById('gb-a4-cab')) return;
+    BrilhanteA4.preparar(document, cfgPagina());
+    const fim = () => { window.removeEventListener('afterprint', fim); setTimeout(() => BrilhanteA4.limpar(document), 300); };
+    window.addEventListener('afterprint', fim);
+  });
+  return { gerar, temBotao, cfgPagina };
+})();
